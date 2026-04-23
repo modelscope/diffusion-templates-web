@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="description"
+        content="Diffusion Templates: A unified plugin framework that decouples base-model inference from controllable capability injection for diffusion models.">
+  <meta name="keywords" content="Diffusion Templates, Controllable Diffusion, ControlNet, LoRA, KV-Cache, DiffSynth-Studio">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diffusion Templates: A Unified Plugin Framework for Controllable Diffusion</title>
+
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans|Noto+Sans|Castoro"
+        rel="stylesheet">
+
+  <link rel="stylesheet" href="./static/css/bulma.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-carousel.min.css">
+  <link rel="stylesheet" href="./static/css/bulma-slider.min.css">
+  <link rel="stylesheet" href="./static/css/fontawesome.all.min.css">
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="./static/css/index.css">
+  <link rel="icon" href="./static/images/favicon.svg">
+
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script defer src="./static/js/fontawesome.all.min.js"></script>
+  <script src="./static/js/bulma-carousel.min.js"></script>
+  <script src="./static/js/bulma-slider.min.js"></script>
+  <script src="./static/js/index.js"></script>
+
+  <style>
+    .model-zoo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .model-zoo-grid { grid-template-columns: 1fr; }
+    }
+    .model-zoo-card {
+      border: 1px solid #e8e8e8;
+      border-radius: 14px;
+      padding: 18px;
+      background: #fff;
+      transition: box-shadow 0.2s;
+      display: flex;
+      flex-direction: column;
+    }
+    .model-zoo-card:hover {
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    }
+    .model-zoo-card .card-header-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .model-zoo-card .card-header-row .tag {
+      font-size: 10px !important;
+      font-weight: 600;
+    }
+    .model-zoo-card .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 0;
+    }
+    .model-zoo-card .card-desc {
+      color: #666;
+      font-size: 13px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .model-zoo-card .image-grid {
+      display: grid;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .model-zoo-card .image-grid img {
+      width: 100%;
+      border-radius: 6px;
+      object-fit: cover;
+      aspect-ratio: 1;
+    }
+    .grid-2col { grid-template-columns: repeat(2, 1fr); }
+    .grid-3col { grid-template-columns: repeat(3, 1fr); }
+    .grid-4col { grid-template-columns: repeat(4, 1fr); }
+    .grid-5col { grid-template-columns: repeat(5, 1fr); }
+
+    .image-grid .img-label {
+      text-align: center;
+      font-size: 11px;
+      color: #999;
+      margin-top: 1px;
+    }
+    .model-zoo-card.easter-egg {
+      border: 2px dashed #ffdd57;
+      background: #fffdf5;
+    }
+
+    .dataset-card {
+      border: 1px solid #e8e8e8;
+      border-radius: 12px;
+      padding: 0;
+      background: #fff;
+      transition: box-shadow 0.2s;
+      height: 100%;
+      overflow: hidden;
+      display: block;
+    }
+    .dataset-card:hover {
+      box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    .dataset-card .ds-thumbs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      background: #f0f0f0;
+    }
+    .dataset-card .ds-thumbs img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      display: block;
+    }
+    .dataset-card .ds-info {
+      padding: 12px 16px;
+    }
+    .dataset-card .ds-name {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 3px;
+      line-height: 1.3;
+    }
+    .dataset-card .ds-size {
+      font-size: 11px;
+      color: #999;
+    }
+    .dataset-card .ds-desc {
+      font-size: 12px;
+      color: #555;
+      margin-top: 4px;
+    }
+    .dataset-card .ds-link {
+      font-size: 12px;
+      margin-top: 6px;
+    }
+    .dataset-card .ds-link a {
+      color: hsl(204, 86%, 53%);
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar" role="navigation" aria-label="main navigation">
+  <div class="navbar-brand">
+    <a role="button" class="navbar-burger" aria-label="menu" aria-expanded="false">
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </a>
+  </div>
+  <div class="navbar-menu">
+    <div class="navbar-start" style="flex-grow: 1; justify-content: center;">
+      <a class="navbar-item" href="https://github.com/modelscope/DiffSynth-Studio">
+      <span class="icon">
+          <i class="fab fa-github"></i>
+      </span>
+      </a>
+
+      <div class="navbar-item has-dropdown is-hoverable">
+        <a class="navbar-link">
+          More Resources
+        </a>
+        <div class="navbar-dropdown">
+          <a class="navbar-item" href="https://github.com/modelscope/DiffSynth-Studio">
+            Diffusion Templates
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ==================== Hero ==================== -->
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 publication-title">Diffusion Templates: A Unified Plugin Framework for Controllable Diffusion</h1>
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">
+              <a href="mailto:duanzhongjie.dzj@alibaba-inc.com">Zhongjie Duan</a>,</span>
+            <span class="author-block">Hong Zhang,</span>
+            <span class="author-block">Yingda Chen</span>
+          </div>
+
+          <div class="is-size-5 publication-authors">
+            <span class="author-block">ModelScope Team, Alibaba Group</span>
+          </div>
+
+          <div class="column has-text-centered">
+            <div class="publication-links">
+              <!-- Paper & Code -->
+              <span class="link-block">
+                <a href="#" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="ai ai-arxiv"></i></span>
+                  <span>Paper (coming soon)</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://github.com/modelscope/DiffSynth-Studio" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fab fa-github"></i></span>
+                  <span>Code</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://modelscope.cn/studios/DiffSynth-Studio/Diffusion-Templates" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><i class="fas fa-rocket"></i></span>
+                  <span>Demo</span>
+                </a>
+              </span>
+            </div>
+            <div class="publication-links" style="margin-top: 4px;">
+              <!-- ModelScope -->
+              <span class="link-block">
+                <a href="https://modelscope.cn/collections/DiffSynth-Studio/KleinBase4B-Templates" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><img src="static/images/badge.svg" alt="ModelScope" style="height: 16px;"></span>
+                  <span>Models</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://modelscope.cn/collections/DiffSynth-Studio/ImagePulseV2" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon"><img src="static/images/badge.svg" alt="ModelScope" style="height: 16px;"></span>
+                  <span>Datasets</span>
+                </a>
+              </span>
+              <!-- Hugging Face -->
+              <span class="link-block">
+                <a href="https://huggingface.co/collections/DiffSynth-Studio/kleinbase4b-templates" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon" style="font-style: normal;">&#x1F917;</span>
+                  <span>Models</span>
+                </a>
+              </span>
+              <span class="link-block">
+                <a href="https://huggingface.co/collections/DiffSynth-Studio/imagepulsev2" class="external-link button is-normal is-rounded is-dark">
+                  <span class="icon" style="font-style: normal;">&#x1F917;</span>
+                  <span>Datasets</span>
+                </a>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ==================== Framework Overview ==================== -->
+<section class="hero teaser">
+  <div class="container is-max-desktop">
+    <div class="hero-body" style="text-align: center;">
+      <img src="./static/images/框架概览图.png" alt="Diffusion Templates Framework Overview" style="max-width: 100%; border-radius: 12px;">
+      <p class="has-text-centered has-text-justified" style="margin-top: 1.2rem; font-size: 15px; color: #555; max-width: 800px; margin-left: auto; margin-right: auto; line-height: 1.6;">
+        Diffusion Templates decouples base-model inference from controllable capability injection.
+        Template models map task-specific inputs to a standardized Template cache (KV-Cache, LoRA, etc.),
+        which is then injected into the base diffusion pipeline &mdash; enabling reusable, composable plugins
+        for controllable generation.
+      </p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ==================== Abstract ==================== -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <div class="columns is-centered has-text-centered">
+      <div class="column is-four-fifths">
+        <h2 class="title is-3">Abstract</h2>
+        <div class="content has-text-justified">
+          <p>
+            Controllable diffusion methods have substantially expanded the practical utility of diffusion models,
+            but they are typically developed as isolated, backbone-specific systems with incompatible training
+            pipelines, parameter formats, and runtime hooks. This fragmentation makes it difficult to reuse
+            infrastructure across tasks, transfer capabilities across backbones, or compose multiple controls
+            within a single generation pipeline.
+          </p>
+          <p>
+            We present Diffusion Templates, a unified and open plugin framework
+            that decouples base-model inference from controllable capability injection. The framework is organized
+            around three components: Template models that map arbitrary task-specific inputs to an
+            intermediate capability representation, a Template cache that functions as a standardized
+            interface for capability injection, and a Template pipeline that loads, merges, and injects
+            one or more Template caches into the base diffusion runtime. Because the interface is defined at the
+            systems level rather than tied to a specific control architecture, heterogeneous capability carriers
+            such as KV-Cache and LoRA can be supported under the same abstraction.
+          </p>
+          <p>
+            Based on this design, we build a diverse model zoo spanning structural control, brightness adjustment,
+            color adjustment, image editing, super-resolution, sharpness enhancement, aesthetic alignment,
+            content reference, local inpainting, and age control. These case studies show that Diffusion Templates
+            can unify a broad range of controllable generation tasks while preserving modularity, composability,
+            and practical extensibility across rapidly evolving diffusion backbones. All resources are open sourced,
+            including code, models, and datasets.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ==================== Model Zoo ==================== -->
+<section class="section" style="background-color: #fafafa;">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered" style="margin-bottom: 12px;">Model Zoo</h2>
+    <p class="has-text-centered" style="margin-bottom: 2.5rem; color: #666;">
+      A diverse set of Template models trained on
+      <a href="https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B">FLUX.2-klein-base-4B</a>,
+      covering structural control, attribute adjustment, image editing, and more.
+    </p>
+
+    <!-- ====== Row 1: Structural & Visual Control (3 models, 2 cases each) ====== -->
+    <h3 class="title is-5" style="margin-bottom: 1rem; color: #555;">
+      <span class="icon" style="color: #3273dc;"><i class="fas fa-sliders-h"></i></span>
+      Structural &amp; Visual Control
+    </h3>
+    <div class="model-zoo-grid">
+
+      <!-- Structural Control -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Structural Control</span>
+          <span class="tag is-info is-light">KV-Cache</span>
+        </div>
+        <p class="card-desc">Guides spatial structure, contours, and perspective via reference images. Supports depth, outline, human pose, and normal maps.</p>
+        <div class="image-grid grid-3col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet/resolve/master/assets/cat_image_depth.jpg" alt="Condition"><div class="img-label">Condition</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet/resolve/master/assets/cat_ControlNet_sunshine.jpg" alt="Output 1"><div class="img-label">Output 1</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet/resolve/master/assets/cat_ControlNet_magic.jpg" alt="Output 2"><div class="img-label">Output 2</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet/resolve/master/assets/fox.png" alt="Condition"><div class="img-label">Condition</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet/resolve/master/assets/fox_ControlNet_sunshine.jpg" alt="Output 1"><div class="img-label">Output 1</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ControlNet/resolve/master/assets/fox_ControlNet_magic.jpg" alt="Output 2"><div class="img-label">Output 2</div></div>
+        </div>
+      </a>
+
+      <!-- Brightness Adjustment -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Brightness Adjustment</span>
+          <span class="tag is-warning is-light">Scalar</span>
+        </div>
+        <p class="card-desc">Adjusts image brightness with a scalar value normalized to [0,1].</p>
+        <div class="image-grid grid-3col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness/resolve/master/assets/cat_Brightness_dark.jpg" alt="Dark"><div class="img-label">0.3</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness/resolve/master/assets/cat_Brightness_normal.jpg" alt="Normal"><div class="img-label">0.5</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness/resolve/master/assets/cat_Brightness_light.jpg" alt="Light"><div class="img-label">0.7</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness/resolve/master/assets/girl_Brightness_dark.jpg" alt="Dark"><div class="img-label">0.3</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness/resolve/master/assets/girl_Brightness_normal.jpg" alt="Normal"><div class="img-label">0.5</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Brightness/resolve/master/assets/girl_Brightness_light.jpg" alt="Light"><div class="img-label">0.7</div></div>
+        </div>
+      </a>
+
+      <!-- Color Adjustment -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Color Adjustment</span>
+          <span class="tag is-warning is-light">Scalar</span>
+        </div>
+        <p class="card-desc">Controls color tone and temperature via R/G/B channel values.</p>
+        <div class="image-grid grid-3col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB/resolve/master/assets/cat_rgb_cold.jpg" alt="Cool"><div class="img-label">Cool</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB/resolve/master/assets/cat_rgb_normal.jpg" alt="Neutral"><div class="img-label">Neutral</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB/resolve/master/assets/cat_rgb_warm.jpg" alt="Warm"><div class="img-label">Warm</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB/resolve/master/assets/girl_rgb_cold.jpg" alt="Cool"><div class="img-label">Cool</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB/resolve/master/assets/girl_rgb_normal.jpg" alt="Neutral"><div class="img-label">Neutral</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-SoftRGB/resolve/master/assets/girl_rgb_warm.jpg" alt="Warm"><div class="img-label">Warm</div></div>
+        </div>
+      </a>
+
+    </div><!-- /row 1 grid -->
+
+    <!-- ====== Row 2: Editing & Attribute Alignment (3 models, 2 cases each) ====== -->
+    <h3 class="title is-5" style="margin-top: 2.5rem; margin-bottom: 1rem; color: #555;">
+      <span class="icon" style="color: #ff3860;"><i class="fas fa-edit"></i></span>
+      Editing &amp; Attribute Alignment
+    </h3>
+    <div class="model-zoo-grid">
+
+      <!-- Image Editing -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Image Editing</span>
+          <span class="tag is-info is-light">KV-Cache</span>
+        </div>
+        <p class="card-desc">Precisely edits images via natural language instructions, ~1.8x faster than the base model.</p>
+        <div class="image-grid grid-3col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit/resolve/master/assets/cat.jpg" alt="Input"><div class="img-label">Input</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit/resolve/master/assets/cat_Edit_hat.jpg" alt="Add hat"><div class="img-label">Add hat</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit/resolve/master/assets/cat_Edit_head.jpg" alt="Turn head"><div class="img-label">Turn head</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit/resolve/master/assets/car.jpg" alt="Input"><div class="img-label">Input</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit/resolve/master/assets/car_Edit_color.jpg" alt="Change color"><div class="img-label">Change color</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Edit/resolve/master/assets/car_Edit_rain.jpg" alt="Add rain"><div class="img-label">Add rain</div></div>
+        </div>
+      </a>
+
+      <!-- Aesthetic Alignment -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Aesthetic Alignment</span>
+          <span class="tag is-success is-light">LoRA</span>
+        </div>
+        <p class="card-desc">Aesthetic alignment via LoRA carrier, generalizes beyond the [0,1] training range.</p>
+        <div class="image-grid grid-3col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic/resolve/master/assets/cat_base.jpg" alt="0.0"><div class="img-label">Scale: 0.0</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic/resolve/master/assets/cat_Aesthetic_1.0.jpg" alt="1.0"><div class="img-label">Scale: 1.0</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic/resolve/master/assets/cat_Aesthetic_2.5.jpg" alt="2.5"><div class="img-label">Scale: 2.5</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic/resolve/master/assets/girl_base.jpg" alt="0.0"><div class="img-label">Scale: 0.0</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic/resolve/master/assets/girl_Aesthetic_1.0.jpg" alt="1.0"><div class="img-label">Scale: 1.0</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Aesthetic/resolve/master/assets/girl_Aesthetic_2.5.jpg" alt="2.5"><div class="img-label">Scale: 2.5</div></div>
+        </div>
+      </a>
+
+      <!-- Age Control -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Age Control</span>
+          <span class="tag is-warning is-light">Scalar</span>
+        </div>
+        <p class="card-desc">Controls portrait age with a scalar parameter (10&ndash;90), trained on IMDB-WIKI.</p>
+        <div class="image-grid grid-3col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age/resolve/master/assets/image1_age_20.jpg" alt="Age 20"><div class="img-label">Age: 20</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age/resolve/master/assets/image1_age_50.jpg" alt="Age 50"><div class="img-label">Age: 50</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age/resolve/master/assets/image1_age_80.jpg" alt="Age 80"><div class="img-label">Age: 80</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age/resolve/master/assets/image2_age_20.jpg" alt="Age 20"><div class="img-label">Age: 20</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age/resolve/master/assets/image2_age_50.jpg" alt="Age 50"><div class="img-label">Age: 50</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Age/resolve/master/assets/image2_age_80.jpg" alt="Age 80"><div class="img-label">Age: 80</div></div>
+        </div>
+      </a>
+
+    </div><!-- /row 2 grid -->
+
+    <!-- ====== Row 3: Enhancement & Reference (3 models, 3 cases each) ====== -->
+    <h3 class="title is-5" style="margin-top: 2.5rem; margin-bottom: 1rem; color: #555;">
+      <span class="icon" style="color: #48c774;"><i class="fas fa-magic"></i></span>
+      Enhancement &amp; Reference
+    </h3>
+    <div class="model-zoo-grid">
+
+      <!-- Super-Resolution -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Super-Resolution</span>
+          <span class="tag is-info is-light">KV-Cache</span>
+        </div>
+        <p class="card-desc">Takes low-resolution input, preserves composition and semantics, recovers high-frequency details.</p>
+        <div class="image-grid grid-2col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler/resolve/master/assets/cat_lowers_100.jpg" alt="Input"><div class="img-label">Input (100px)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler/resolve/master/assets/cat_Upscaler_1.png" alt="Output"><div class="img-label">Output</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler/resolve/master/assets/girl_lowers_100.jpg" alt="Input"><div class="img-label">Input (100px)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler/resolve/master/assets/girl_Upscaler_1.png" alt="Output"><div class="img-label">Output</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler/resolve/master/assets/food_lowers_100.jpg" alt="Input"><div class="img-label">Input (100px)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Upscaler/resolve/master/assets/food_Upscaler_1.png" alt="Output"><div class="img-label">Output</div></div>
+        </div>
+      </a>
+
+      <!-- Content Reference -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Content Reference</span>
+          <span class="tag is-success is-light">LoRA</span>
+        </div>
+        <p class="card-desc">Encodes reference images via SigLIP2, converts to LoRA for flexible reference-based generation.</p>
+        <div class="image-grid grid-2col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef/resolve/master/assets/cat_style_1.jpg" alt="Reference"><div class="img-label">Reference</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef/resolve/master/assets/cat_ContentRef_1.jpg" alt="Output"><div class="img-label">Output</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef/resolve/master/assets/house_style_1.jpg" alt="Reference"><div class="img-label">Reference</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef/resolve/master/assets/house_ContentRef_1.jpg" alt="Output"><div class="img-label">Output</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef/resolve/master/assets/girl_style_1.jpg" alt="Reference"><div class="img-label">Reference</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-ContentRef/resolve/master/assets/girl_ContentRef_1.jpg" alt="Output"><div class="img-label">Output</div></div>
+        </div>
+      </a>
+
+      <!-- Sharpness Enhancement -->
+      <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness" class="model-zoo-card" style="text-decoration:none; color:inherit;">
+        <div class="card-header-row">
+          <span class="card-title">Sharpness Enhancement</span>
+          <span class="tag is-warning is-light">Scalar</span>
+        </div>
+        <p class="card-desc">Precisely controls sharpness and detail level; lower values yield soft results, higher values produce crisp details.</p>
+        <div class="image-grid grid-2col">
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness/resolve/master/assets/cat_Sharpness_0.1.jpg" alt="Soft"><div class="img-label">0.1 (Soft)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness/resolve/master/assets/cat_Sharpness_0.8.jpg" alt="Sharp"><div class="img-label">0.8 (Sharp)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness/resolve/master/assets/eye_Sharpness_0.1.jpg" alt="Soft"><div class="img-label">0.1 (Soft)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness/resolve/master/assets/eye_Sharpness_0.8.jpg" alt="Sharp"><div class="img-label">0.8 (Sharp)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness/resolve/master/assets/cake_Sharpness_0.1.jpg" alt="Soft"><div class="img-label">0.1 (Soft)</div></div>
+          <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Sharpness/resolve/master/assets/cake_Sharpness_0.8.jpg" alt="Sharp"><div class="img-label">0.8 (Sharp)</div></div>
+        </div>
+      </a>
+
+    </div><!-- /row 3 grid -->
+
+    <!-- ====== Row 4: Inpainting, left-aligned ====== -->
+    <h3 class="title is-5" style="margin-top: 2.5rem; margin-bottom: 1rem; color: #555;">
+      <span class="icon" style="color: #7957d5;"><i class="fas fa-paint-brush"></i></span>
+      Inpainting
+    </h3>
+    <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint" class="model-zoo-card" style="text-decoration:none; color:inherit; display:block;">
+      <div class="card-header-row">
+        <span class="card-title">Local Inpainting</span>
+        <span class="tag is-info is-light">KV-Cache</span>
+      </div>
+      <p class="card-desc">Accepts an input image and mask, generates new content in the masked region via natural language prompts, seamlessly blending with the surrounding background.</p>
+      <div class="image-grid grid-5col">
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/cat_base.jpg" alt="Input"><div class="img-label">Input</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/cat_mask_1.jpg" alt="Mask 1"><div class="img-label">Mask 1</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/cat_Inpaint_1.jpg" alt="Result 1"><div class="img-label">Result 1</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/cat_mask_2.jpg" alt="Mask 2"><div class="img-label">Mask 2</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/cat_Inpaint_2.jpg" alt="Result 2"><div class="img-label">Result 2</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/girl_base.jpg" alt="Input"><div class="img-label">Input</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/girl_mask_1.jpg" alt="Mask 1"><div class="img-label">Mask 1</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/girl_Inpaint_1.jpg" alt="Result 1"><div class="img-label">Result 1</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/girl_mask_2.jpg" alt="Mask 2"><div class="img-label">Mask 2</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-Inpaint/resolve/master/assets/girl_Inpaint_2.jpg" alt="Result 2"><div class="img-label">Result 2</div></div>
+      </div>
+    </a>
+
+    <!-- ====== Row 5: Easter Egg, centered ====== -->
+    <h3 class="title is-5" style="margin-top: 2.5rem; margin-bottom: 1rem; color: #555;">
+      <span class="icon" style="color: #ffdd57;"><i class="fas fa-star"></i></span>
+      Easter Egg
+    </h3>
+    <a href="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme" class="model-zoo-card easter-egg" style="text-decoration:none; color:inherit; display:block;">
+      <div class="card-header-row">
+        <span class="card-title">Panda Meme</span>
+        <span class="tag is-danger is-light">Easter Egg</span>
+      </div>
+      <p class="card-desc">A fun easter egg model that generates hilarious panda-head meme stickers.</p>
+      <div class="image-grid" style="grid-template-columns: repeat(6, 1fr);">
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme/resolve/master/assets/image_PandaMeme_happy.jpg" alt="Happy" style="border-radius:50%;"><div class="img-label">Happy</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme/resolve/master/assets/image_PandaMeme_sleepy.jpg" alt="Sleepy" style="border-radius:50%;"><div class="img-label">Sleepy</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme/resolve/master/assets/image_PandaMeme_surprised.jpg" alt="Surprised" style="border-radius:50%;"><div class="img-label">Surprised</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme/resolve/master/assets/image_PandaMeme_smile.jpg" alt="Smile" style="border-radius:50%;"><div class="img-label">Smile</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme/resolve/master/assets/image_PandaMeme_sad.jpg" alt="Sad" style="border-radius:50%;"><div class="img-label">Sad</div></div>
+        <div><img src="https://modelscope.cn/models/DiffSynth-Studio/Template-KleinBase4B-PandaMeme/resolve/master/assets/image_PandaMeme_angry.jpg" alt="Angry" style="border-radius:50%;"><div class="img-label">Angry</div></div>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+
+<!-- ==================== Datasets ==================== -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 has-text-centered" style="margin-bottom: 12px;">ImagePulseV2 Datasets</h2>
+    <p class="has-text-centered" style="margin-bottom: 2rem; color: #666;">
+      A large-scale open dataset collection (~1.2 TB) for training Diffusion Templates models, covering text-to-image
+      generation and diverse image editing tasks. All datasets are released under
+      <a href="https://modelscope.cn/collections/DiffSynth-Studio/ImagePulseV2">Apache License 2.0</a>.
+    </p>
+
+    <!-- Text-to-Image group -->
+    <h3 class="title is-5" style="margin-bottom: 1rem; color: #363636;">
+      <span class="icon" style="color: #3273dc;"><i class="fas fa-image"></i></span>
+      Text-to-Image
+    </h3>
+    <div class="columns is-multiline" style="margin-bottom: 1.5rem;">
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage/resolve/master/assets/1771393891490324338.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage/resolve/master/assets/1771394054884762976.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">ImagePulseV2-TextImage</div>
+            <div class="ds-size">247.31 GB</div>
+            <div class="ds-desc">General text-to-image</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage-Human" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage-Human/resolve/master/assets/1770881684905487516.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage-Human/resolve/master/assets/1770882186239691238.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">ImagePulseV2-TextImage-Human</div>
+            <div class="ds-size">135.46 GB</div>
+            <div class="ds-desc">Human portrait generation</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage-MultiResolution" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage-MultiResolution/resolve/master/assets/1770545056194731401.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-TextImage-MultiResolution/resolve/master/assets/1770545710773352496.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">ImagePulseV2-TextImage-MultiResolution</div>
+            <div class="ds-size">61.37 GB</div>
+            <div class="ds-desc">Multi-resolution generation</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Image Editing group -->
+    <h3 class="title is-5" style="margin-bottom: 1rem; color: #363636;">
+      <span class="icon" style="color: #ff3860;"><i class="fas fa-edit"></i></span>
+      Image Editing
+    </h3>
+    <div class="columns is-multiline">
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Structure" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Structure/resolve/master/assets/1770545152911659693.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Structure/resolve/master/assets/1770545153120946000.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Structure</div>
+            <div class="ds-size">66.98 GB</div>
+            <div class="ds-desc">Structure editing</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Inpaint" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Inpaint/resolve/master/assets/1770552181677212903.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Inpaint/resolve/master/assets/1770552181156054453.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Inpaint</div>
+            <div class="ds-size">49.41 GB</div>
+            <div class="ds-desc">Local inpainting</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Change" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Change/resolve/master/assets/1770729434297999290.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Change/resolve/master/assets/1770729434630407414.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Change</div>
+            <div class="ds-size">66.14 GB</div>
+            <div class="ds-desc">Foreground modification</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-AddRemove" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-AddRemove/resolve/master/assets/1770728955980721647.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-AddRemove/resolve/master/assets/1770728956261166340.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-AddRemove</div>
+            <div class="ds-size">65.56 GB</div>
+            <div class="ds-desc">Object add/remove</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Upscale" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Upscale/resolve/master/assets/1770548167583600895.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Upscale/resolve/master/assets/1770548167079984063.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Upscale</div>
+            <div class="ds-size">84.85 GB</div>
+            <div class="ds-desc">Super-resolution</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Merge" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Merge/resolve/master/assets/1775729572119340756.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Merge/resolve/master/assets/1775729572362130539.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Merge</div>
+            <div class="ds-size">158.11 GB</div>
+            <div class="ds-desc">Multi-image merging</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Crop" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Crop/resolve/master/assets/1770547080119177861.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Crop/resolve/master/assets/1770547080821419611.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Crop</div>
+            <div class="ds-size">137.44 GB</div>
+            <div class="ds-desc">Random crop/zoom</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Style" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Style/resolve/master/assets/1771429412055618540.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Style/resolve/master/assets/1771429412566489667.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Style</div>
+            <div class="ds-size">26.49 GB</div>
+            <div class="ds-desc">Style transfer</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Background" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Background/resolve/master/assets/1771425182859517651.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Background/resolve/master/assets/1771425183423796439.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Background</div>
+            <div class="ds-size">23.53 GB</div>
+            <div class="ds-desc">Background replacement</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Clothes" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Clothes/resolve/master/assets/1771427764356655427.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Clothes/resolve/master/assets/1771427765372450440.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Clothes</div>
+            <div class="ds-size">20.81 GB</div>
+            <div class="ds-desc">Clothing replacement</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Pose" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Pose/resolve/master/assets/1771426105716646185.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Pose/resolve/master/assets/1771426106234632705.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Pose</div>
+            <div class="ds-size">21.36 GB</div>
+            <div class="ds-desc">Pose adjustment</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-HumanFace" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-HumanFace/resolve/master/assets/1770727931257145655.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-HumanFace/resolve/master/assets/1770727931636978795.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-HumanFace</div>
+            <div class="ds-size">17.16 GB</div>
+            <div class="ds-desc">Facial expression editing</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Light" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Light/resolve/master/assets/1770796622177340560.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Light/resolve/master/assets/1770796622518149904.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Light</div>
+            <div class="ds-size">5.66 GB</div>
+            <div class="ds-desc">Lighting adjustment</div>
+          </div>
+        </a>
+      </div>
+      <div class="column is-4">
+        <a href="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Angle" class="dataset-card" style="text-decoration:none; color:inherit;">
+          <div class="ds-thumbs">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Angle/resolve/master/assets/1770795450227245248.png" alt="sample">
+            <img src="https://modelscope.cn/datasets/DiffSynth-Studio/ImagePulseV2-Edit-Angle/resolve/master/assets/1770795450588499112.png" alt="sample">
+          </div>
+          <div class="ds-info">
+            <div class="ds-name">Edit-Angle</div>
+            <div class="ds-size">5.65 GB</div>
+            <div class="ds-desc">Viewpoint adjustment</div>
+          </div>
+        </a>
+      </div>
+      <!-- Placeholder card -->
+      <div class="column is-4">
+        <div class="dataset-card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed #ddd; background: #fafafa; min-height: 220px;">
+          <div style="font-size: 36px; color: #ccc; margin-bottom: 8px;">...</div>
+          <div class="ds-info" style="text-align: center;">
+            <div class="ds-name" style="color: #aaa;">More Coming Soon</div>
+            <div class="ds-desc" style="color: #bbb;">Community contributions welcome!</div>
+            <div style="font-size: 12px; margin-top: 6px;"><a href="https://diffsynth-studio-doc.readthedocs.io/en/latest/Diffusion_Templates/Introducing_Diffusion_Templates.html" style="color: hsl(204, 86%, 53%);"><i class="fas fa-book"></i> Learn More</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<!-- ==================== BibTeX ==================== -->
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop content">
+    <h2 class="title">BibTeX</h2>
+    <pre><code>@article{duan2025diffusion,
+  author    = {Duan, Zhongjie and Zhang, Hong and Chen, Yingda},
+  title     = {Diffusion Templates: A Unified Plugin Framework for Controllable Diffusion},
+  year      = {2025},
+}</code></pre>
+  </div>
+</section>
+
+
+<!-- ==================== Footer ==================== -->
+<footer class="footer">
+  <div class="container">
+    <div class="content has-text-centered">
+      <a class="icon-link" href="https://github.com/modelscope/DiffSynth-Studio">
+        <i class="fab fa-github"></i>
+      </a>
+    </div>
+    <div class="columns is-centered">
+      <div class="column is-8">
+        <div class="content has-text-centered">
+          <p style="font-size: 13px; color: #999;">
+            Thanks to <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a> for the great website template
+            (<a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
