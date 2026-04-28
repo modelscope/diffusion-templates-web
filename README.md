@@ -2,7 +2,7 @@
 
 ### A Unified Plugin Framework for Controllable Diffusion
 
-**[Project Page](https://modelscope.github.io/diffusion-templates-web/)** | **[Paper (coming soon)]()** | **[Code](https://github.com/modelscope/DiffSynth-Studio)** | **[Demo](https://modelscope.cn/studios/DiffSynth-Studio/Diffusion-Templates)** | **[Docs](https://diffsynth-studio-doc.readthedocs.io/en/latest/Diffusion_Templates/Introducing_Diffusion_Templates.html)**
+**[Project Page](https://modelscope.github.io/diffusion-templates-web/)** | **[Paper](https://arxiv.org/abs/2604.24351)** | **[Code](https://github.com/modelscope/DiffSynth-Studio)** | **[Demo](https://modelscope.cn/studios/DiffSynth-Studio/Diffusion-Templates)** | **[Docs](https://diffsynth-studio-doc.readthedocs.io/en/latest/Diffusion_Templates/Introducing_Diffusion_Templates.html)**
 
 Diffusion Templates decouples base-model inference from controllable capability injection. Template models map task-specific inputs to a standardized Template cache (KV-Cache, LoRA, etc.), which is then injected into the base diffusion pipeline — enabling reusable, composable plugins for controllable generation.
 
